@@ -23,5 +23,6 @@ require_once POKECARD_PATH . 'includes/class-pokecard-api.php';
 require_once POKECARD_PATH . 'admin/class-pokecard-settings.php';
 require_once POKECARD_PATH . 'public/class-pokecard-display.php';
 
-// Initialize frontend display
+// Initialize plugin classes
+new Pokecard_API();
 new Pokecard_Display();

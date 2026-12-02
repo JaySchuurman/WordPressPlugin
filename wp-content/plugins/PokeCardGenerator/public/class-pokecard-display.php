@@ -1,4 +1,3 @@
-
 <?php
 
 class Pokecard_Display
@@ -16,6 +15,9 @@ class Pokecard_Display
 
         // 4. Berichtinhoud aanpassen
         add_filter('the_content', [$this, 'add_pokemon_message']);
+
+        // 5. Test de PokéAPI
+        add_action('wp_footer', [$this, 'test_pokemon_api']);
     }
 
     // Footer aanpassen
@@ -32,16 +34,27 @@ class Pokecard_Display
     }
 
     // JavaScript laden
-    public function enqueue_scripts()
-    {
-        wp_enqueue_script(
-            'pokecard-script',
-            POKECARD_URL . 'assets/js/pokecard.js',
-            [],
-            POKECARD_VERSION,
-            true
-        );
-    }
+    
+public function enqueue_scripts()
+{
+    // CSS laden
+    wp_enqueue_style(
+        'pokecard-style',
+        POKECARD_URL . 'assets/css/pokecard.css',
+        [],
+        POKECARD_VERSION
+    );
+
+    // JavaScript laden
+    wp_enqueue_script(
+        'pokecard-script',
+        POKECARD_URL . 'assets/js/pokecard.js',
+        [],
+        POKECARD_VERSION,
+        true
+    );
+}
+
 
     // Berichtinhoud aanpassen
     public function add_pokemon_message($content)
@@ -50,4 +63,89 @@ class Pokecard_Display
 
         return $content;
     }
+
+
+    
+public function test_pokemon_api()
+{
+    $api = new Pokecard_API();
+
+    $pokemon = $api->get_pokemon('mew');
+
+    if (is_wp_error($pokemon)) {
+        echo 'Something went wrong: ' . esc_html($pokemon->get_error_message());
+        return;
+    }
+
+    // Pokémon information ophalen
+    $name = $pokemon['name'];
+
+    $image = $pokemon['sprites']['other']['official-artwork']['front_default']
+        ?? $pokemon['sprites']['front_default'];
+
+    // Pokémon types ophalen
+    $types = array_map(function ($type) {
+        return $type['type']['name'];
+    }, $pokemon['types']);
+
+    // Pokémon statistics ophalen
+    $stats = [];
+
+    foreach ($pokemon['stats'] as $stat) {
+        $stats[$stat['stat']['name']] = $stat['base_stat'];
+    }
+
+    ?>
+
+    <div class="pokecard" id="pokecard">
+
+        <div class="pokecard-header" id="pokecard-header">
+            <span><?php echo esc_html(ucfirst($name)); ?></span>
+            <span class="pokecard-drag-icon">⠿</span>
+        </div>
+
+        <div class="pokecard-image">
+            <?php if (!empty($image)) : ?>
+                <img
+                    src="<?php echo esc_url($image); ?>"
+                    alt="<?php echo esc_attr($name); ?>"
+                >
+            <?php endif; ?>
+        </div>
+
+        <div class="pokecard-types">
+            <?php foreach ($types as $type) : ?>
+                <span class="pokecard-type">
+                    <?php echo esc_html(ucfirst($type)); ?>
+                </span>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="pokecard-stats">
+            <div>
+                <strong><?php echo esc_html($stats['hp']); ?></strong>
+                <small>HP</small>
+            </div>
+
+            <div>
+                <strong><?php echo esc_html($stats['attack']); ?></strong>
+                <small>ATK</small>
+            </div>
+
+            <div>
+                <strong><?php echo esc_html($stats['defense']); ?></strong>
+                <small>DEF</small>
+            </div>
+        </div>
+
+        <div class="pokecard-footer">
+            Drag me around!
+        </div>
+
+    </div>
+
+    <?php
+}
+
+
 }
